@@ -8,7 +8,7 @@ this repo departs from it).
 Public at github.com/stoatworks-labs/fountain, released at **v0.1.0** on 2026-11-18. **v0.1.1**
 adds Arena-native presets (six for the source, five for the Over, below) and the fixes under
 "Resolume's habits, found for v0.1.1" in the traps. On macOS Resolume has only driven it through
-its REST API (the presets); v0.1.1 on Windows: WINDOWS_PENDING.
+its REST API (the presets); v0.1.1 on Windows: Arena 7.27.1 on win-lab (Mesa llvmpipe) loaded both plugins with every control as declared and listed and recalled all 11 presets exactly; the gate passed 13 checks and failed none (4 skipped).
 
 ## The idea
 
@@ -248,7 +248,7 @@ v0.1.1 (2026-12-05): `tools/verify.sh` green on this Mac, its oxbow step, "Repea
 renderer, 18 negative controls and 18 mutants caught, the sweep clean. In Arena 7.29 on this
 Mac, through its REST API only: both plugins loaded, every preset listed and recalled exactly
 (`arena_presets.py check`), each drawn as a still (`shots`, the Over on a test picture); none
-watched moving. v0.1.1 on Windows: WINDOWS_PENDING.
+watched moving. v0.1.1 on Windows: Arena 7.27.1 on win-lab (Mesa llvmpipe) loaded both plugins with every control as declared and listed and recalled all 11 presets exactly; the gate passed 13 checks and failed none (4 skipped).
 
 Not done: Arena rendering it moving on a Mac; real music; Windows on a GPU; an OpenFX port.
 

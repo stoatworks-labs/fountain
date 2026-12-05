@@ -4,7 +4,7 @@
 > (Anthropic), directed and reviewed by a human author. In Arena on Windows (software
 > rendering) v0.1.0's plugins load with every control as declared and render, and every
 > control that can be tested without sound or a button press moves the picture; v0.1.1 on
-> Windows: WINDOWS_PENDING. On a Mac, Resolume has only driven v0.1.1 through Arena's REST
+> Windows: Arena 7.27.1 on win-lab (Mesa llvmpipe) loaded both plugins with every control as declared and listed and recalled all 11 presets exactly; the gate passed 13 checks and failed none (4 skipped). On a Mac, Resolume has only driven v0.1.1 through Arena's REST
 > API: both plugins load in Arena 7.29, and their eleven presets are listed, recalled exactly
 > and drawn there as stills, never watched moving. The water itself is established by an offline
 > harness, `fttest`, that drives the real plugin class through the same `ProcessOpenGL` a
@@ -192,7 +192,7 @@ exactly the values `presets/arena.json` asks for, read back through the API. Eac
 as a still (the Over on a test picture); none was watched moving, so the fixes above are proven
 by the harness, not in Resolume.
 
-**v0.1.1 on Windows**: WINDOWS_PENDING.
+**v0.1.1 on Windows**: Arena 7.27.1 on win-lab (Mesa llvmpipe) loaded both plugins with every control as declared and listed and recalled all 11 presets exactly; the gate passed 13 checks and failed none (4 skipped).
 
 **v0.1.0 in Arena on macOS** (7.29.0, M4 Max, 2026-11-18, the release workflow's universal
 build): both bundles load from Extra Effects and register, `SW Fountain` (`FT01`) as a source and
@@ -270,7 +270,7 @@ with the full mist.
 
 - **Arena rendering it moving on a Mac** (v0.1.1 has only been drawn there as stills, through
   the REST API), Avenue on either platform, and Windows on a GPU. v0.1.1 on Windows:
-  WINDOWS_PENDING.
+  Arena 7.27.1 on win-lab (Mesa llvmpipe) loaded both plugins with every control as declared and listed and recalled all 11 presets exactly; the gate passed 13 checks and failed none (4 skipped).
 - **The v0.1.1 fixes in Resolume.** The repeat draws, the premultiplied input and the GL state
   are proven by the harness against what Resolume does, not watched in Resolume.
 - **No real music has reached it** in any host: the audio controls were checked with the

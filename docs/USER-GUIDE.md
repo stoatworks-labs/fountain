@@ -32,7 +32,7 @@ buffer, rendered by the offline harness rather than captured from Resolume.*
 > **In Resolume:** on Windows, v0.1.0 in Arena 7.27.1 with no GPU (software rendering) and no
 > sound device loaded both plugins with every control as declared and rendered them, and every
 > control that can be tested without sound or a button press changed the picture. v0.1.1 on
-> Windows: WINDOWS_PENDING. On a Mac, Resolume has only driven v0.1.1 through Arena's REST API:
+> Windows: Arena 7.27.1 on win-lab (Mesa llvmpipe) loaded both plugins with every control as declared and listed and recalled all 11 presets exactly; the gate passed 13 checks and failed none (4 skipped). On a Mac, Resolume has only driven v0.1.1 through Arena's REST API:
 > both plugins load in Arena 7.29, and their eleven presets are listed, each recalls exactly,
 > and each was drawn there as a still; nobody has watched them moving in Arena's window. No real
 > music has reached it in any host.
