@@ -2,9 +2,11 @@
 
 > **AI-assisted project.** This codebase was created with [Claude](https://claude.com/claude-code)
 > (Anthropic), directed and reviewed by a human author. In Arena on Windows (software
-> rendering) both plugins load with every control as declared and render, and every control
-> that can be tested without sound or a button press moves the picture; on a Mac, Arena loads
-> them but hasn't been seen rendering them. The water itself is established by an offline
+> rendering) v0.1.0's plugins load with every control as declared and render, and every
+> control that can be tested without sound or a button press moves the picture; v0.1.1 on
+> Windows: WINDOWS_PENDING. On a Mac, Resolume has only driven v0.1.1 through Arena's REST
+> API: both plugins load in Arena 7.29, and their eleven presets are listed, recalled exactly
+> and drawn there as stills, never watched moving. The water itself is established by an offline
 > harness, `fttest`, that drives the real plugin class through the same `ProcessOpenGL` a
 > host calls, in a headless GL context on a synthetic clock, on this Mac's GPU at two rasters,
 > and reads the water back off the pixels. A steady jet tops out at **v²/2g** to **0.07 px**; an arc falls along the
@@ -14,8 +16,9 @@
 > breakup age to **0.08 px**. With **Lead**, the water peaks on the host's beat to **0.24
 > frames**; without it, an onset's water tops out **105 frames late**, its flight time, to
 > **0.2 frames**. The Over is the clip times the water to **0.0001 codes** and black exactly
-> where there's no water. **18** deliberately wrong models and **17** one-character mutants of
-> the shipped code are all caught. How a nozzle is disturbed, the mist and the air are
+> where there's no water. Drawn three times a moment, as Resolume draws, the film is byte for
+> byte the film drawn once. **18** deliberately wrong models and **18** one-character mutants
+> of the shipped code are all caught. How a nozzle is disturbed, the mist and the air are
 > **chosen**, not measured: see [Status](#status).
 
 A musical fountain for [Resolume](https://resolume.com) Arena and Avenue, as two FFGL plugins:
@@ -123,16 +126,79 @@ led onto it, through a 60 ms valve and a 0.6 s pump, from 4 mm nozzles disturbed
 still air with Gust 0.35, a frame 10 m high, Rainbow lamps. The shooters follow the Low band,
 the arcs the Mid; the mist bar runs steady. The Over's defaults are the same fountain at Mix 1.
 
+## Presets in Resolume's preset menu
+
+From v0.1.1, Resolume's own preset menu (the dropdown at the top of the panel) has six presets
+for SW Fountain, under Sources, and five for SW Fountain Over, under Video Effects. Fountain has
+no Preset control, so all eleven are Arena-only. Each sets the Fountain, Water and Air groups and
+View; SW Fountain's also set Lamps and Exposure.
+
+- **Night Show**: the defaults. The Show layout at 6 m, fired on the beat, Rainbow lamps.
+- **Fan in a Breeze**: the Fan layout in a 0.7 m/s breeze, so the beads and the mist lean.
+- **Row Once a Bar**: the eleven-shooter Row at 10 m through 8 mm nozzles, fired once a bar,
+  View 14 m.
+- **Steady Beading Jets**: the Show layout at 9 m with the valves held open (Fire On Steady):
+  continuous jets that break into beads at the top, View 14 m.
+- **Mist Screen in Gusts**: the Screen layout at full flow, a 2 m/s wind and Gust 1, so the
+  screen drifts and tears. The one for SW Fountain Over's projection.
+- **Warm and Close** (SW Fountain only): the Show layout with no mist, Warm lamps, View 7 m.
+
+SW Fountain Over has the first five; it has no lamps and no Exposure. The presets that raise
+Pressure also widen View, so the columns stay in frame. `presets/arena.json` has the exact
+names and values; the [user guide](docs/USER-GUIDE.md) says what each control does.
+
+There's nothing to install: the first time Arena or Avenue loads either plugin, it writes them
+into `Documents/Resolume Arena/Presets/Sources/SW Fountain/` and
+`Documents/Resolume Arena/Presets/Video Effects/SW Fountain Over/` (Avenue's own folders in
+Avenue) before Resolume reads those folders. Loaded anywhere but Resolume, it writes nothing. No
+preset touches Audio or Sensitivity (they depend on your audio), and on SW Fountain Over none
+touches Mix or Arena's Opacity. Fire is a button, so none presses it. Fountain only replaces a
+preset it wrote and you haven't changed: edit one and yours stays, delete one and it stays gone.
+Delete the folder to get them back, or set `STOATWORKS_ARENA_PRESETS=off` to stop it writing
+anything.
+
+Flashing: measured for these looks, 0 flashes a second. No preset uses Half Beat (four shots a
+second per column at 120 BPM) or Onset (it follows the music, up to 12.5 a second); both are
+there on Fire On, but not in a preset.
+
 ## Status
 
-Version 0.1.0, released 2026-11-18.
+**v0.1.1, and still early days.** v0.1.0 came out on 18 November 2026. v0.1.1 adds the presets
+above, and:
 
-**In Arena on macOS** (7.29.0, M4 Max, 2026-11-18, the release workflow's universal build):
-both bundles load from Extra Effects and register, `SW Fountain` (`FT01`) as a source and
-`SW Fountain Over` (`FT02`) as an effect. Neither was put on a clip: the release run had no
-control of Arena's window, so nothing has been seen rendering in Arena on a Mac.
+- **Under Resolume the music now drives the pumps properly.** Resolume draws each moment two or
+  more times (preview, output, thumbnails). Before, each repeat draw released the audio
+  followers whole, so the band levels sat at full and Response did nothing, and Fire On Onset
+  fired on far more hits than it heard (16 onsets for the harness's 9). A repeat draw now
+  redraws the last water, and a Fire press during one waits for the next real frame.
+- **SW Fountain Over no longer darkens the half-transparent edges of a keyed clip.** Resolume
+  hands an effect its input premultiplied, and the Over multiplied by alpha a second time.
+- **Both give Resolume's drawing state back as they found it**, at load, every frame and
+  unload: the program, the textures on the units they use, the framebuffers and the
+  renderbuffer, which they used to leave changed.
+- **The log folder is made without a shell**, and works when your home folder's name contains a
+  quote. Inside Resolume, the first instance also writes the presets (above).
+- **The mist draws far faster**: it goes into its own coarser buffer, about 10× faster on a
+  GPU at 4K (8.3 → 0.8 ms) and about 5.6× at 720p on a software renderer, at most 2–3 of 255
+  levels from drawing it at full size. Where the raster is already small (640×360 and below at
+  View 10), software cost is unchanged, and with the full mist a software renderer still has a
+  floor of roughly 150–300 ms a frame. The stress case is still costly: Row, Steady, 20 m,
+  1 mm nozzles, Breakup 1 (about 59 000 beads) takes about 19 ms of CPU a frame, and the frame
+  after a stalled host (0.1 s at once) 82 ms.
 
-**In Arena on Windows** (7.27.1 on Mesa llvmpipe, software rendering, no sound device,
+**macOS, v0.1.1 in Resolume Arena 7.29**: Resolume has only driven it through its REST API.
+Both plugins load, and every preset is listed under SW Fountain and SW Fountain Over and recalls
+exactly the values `presets/arena.json` asks for, read back through the API. Each was drawn there
+as a still (the Over on a test picture); none was watched moving, so the fixes above are proven
+by the harness, not in Resolume.
+
+**v0.1.1 on Windows**: WINDOWS_PENDING.
+
+**v0.1.0 in Arena on macOS** (7.29.0, M4 Max, 2026-11-18, the release workflow's universal
+build): both bundles load from Extra Effects and register, `SW Fountain` (`FT01`) as a source and
+`SW Fountain Over` (`FT02`) as an effect. Neither was put on a clip.
+
+**v0.1.0 in Arena on Windows** (7.27.1 on Mesa llvmpipe, software rendering, no sound device,
 2026-11-18, the release workflow's Windows build): both DLLs load from Extra Effects and
 register as `SW Fountain` / `FT01` / source and `SW Fountain Over` / `FT02` / effect; all 24
 controls of the source and 24 of the Over (its 23 and Arena's Opacity) match their declared
@@ -147,8 +213,9 @@ rendering says nothing about a GPU or about speed.
 ### Measured offline, on macOS
 
 `tools/verify.sh` passes on this machine (Apple Silicon, macOS 26) against a fresh universal
-Release build (16 November 2026). Every check below runs at **two rasters**, 1280×720 and
-320×180, and ten of them again on **Apple's software renderer** at 320×180.
+Release build (16 November 2026 for v0.1.0; again on 5 December 2026 for v0.1.1, with the
+rows marked v0.1.1 added). Every check below runs at **two rasters**, 1280×720 and 320×180, and
+twelve of them again on **Apple's software renderer** at 320×180.
 
 | check | result |
 | --- | --- |
@@ -163,16 +230,23 @@ Release build (16 November 2026). Every check below runs at **two rasters**, 128
 | `--late` | Fire On Onset, the harness's kicks: the first kick, 0.25 s in, is heard on its own frame; a 15 m shot tops out at kick + V/g to **0.20 frames**, 105 frames late, Lead or no Lead |
 | `--louder` | Response 0.6, drag off: full-scale bins put the column's top at H, silence at (1 − Response) H, to **0.13 px** |
 | `--lag` | an 80 ms solenoid: the column's top every frame on the envelope of closed-form parcels, worst **0.06 px** (tolerance 1.5 px) |
-| `--screen` | the Over is the clip times M in linear light, M read off a white clip, worst **0.0001 codes**; M is zero exactly where the source shows no water (0 pixels disagree) |
+| `--screen` | the Over is the clip times M in linear light, M read off a white clip, worst **0.0001 codes**; M is zero exactly where the source shows no water (0 pixels disagree); from v0.1.1 a half-transparent clip, premultiplied as Resolume hands it over, is its rgb times M to **0.0000 codes**, its alpha not counted twice |
 | `--alpha` | the Over's alpha is mix(clip alpha, 1, Mix) to **0 codes**; at Mix 0 the clip comes through bit for bit (0 of 3 686 400 values) |
 | `--wind` | a puff from the mist bar drifts **35.82 px** in a second against the wind's 36.00 (8.96 against 9.00 at 320×180) |
 | `--state` | resized mid-run, the last frame is **0 values** different from a run that was always at the new size |
 | `--clock` | a host clock at 4.99e8 ms renders **0 values** different from one starting at 0; a clock left to settle its own unit, rendered faster than real time, settles on seconds or milliseconds correctly; Fire pressed on a frame where the clock did not move (the first, or one drawn twice) is **1 shot**, at the start of the next frame that has time |
 | `--pipe` | both plugins: 2.5 frames in, exactly 2 out; bad cues and settings refused; a closed stdout (`\| head -c 1`) exits 1, not 141 |
+| `--follower` | v0.1.1, no GL: three frames with no time in them, silent after a loud half second, leave every band level where it was (worst change **0**); the first frame still snaps. v0.1.0's analyser released them whole (1 → 0) |
+| `--redraw` | v0.1.1: every frame drawn three times at one host time, the harness's kicks in the Audio buffer, Fire On Beat and Onset: **0 values** differ from the run drawn once, and the shots, onsets and band levels agree. v0.1.0 heard 16 onsets for 9, fired 112 shots for 63 on Onset, and its band levels sat at 1.0 |
+| `--glstate` | v0.1.1: a host with its own program, vertex array and buffer, textures on units 0 to 3 (unit 3 active), framebuffers, renderbuffer, blending, depth, scissor, alignments and clear colour finds **every item** as it was after InitGL, after 30 frames and after DeInitGL, both plugins |
+| `--diag` | v0.1.1: the first constructors take **14 µs** (limit 1 ms) and make no log folder; InitGL makes it with mkdir(2) through a path with a quote and a space in it |
+| `--mist` | v0.1.1: the spray drawn into its coarser buffer is within **1.5 codes** of it drawn at the output's raster (tolerance 2), both plugins, at the defaults and the Screen layout at Screen 1 |
+| repeat draws | v0.1.1, verify.sh: both plugins filmed for 150 frames with the kicks, each frame drawn three times, are **byte for byte** the film drawn once |
 | `--negative` | **18** deliberately wrong models, **18** caught |
-| mutation | **17** one-character mutants of the shipped GLSL and C++, **17** caught |
+| mutation | **18** one-character mutants of the shipped GLSL and C++, **18** caught |
 | `tools/sweep.py` | all **18** controls of the source and **17** of the Over measurably change the picture |
 | shaders | all 8 compile through `glslc`, not merely through Apple's driver |
+| Arena presets | v0.1.1: the preset XML compiled in is what `presets/arena.json` says (the preset kit's `build . --check`) |
 | the bundles | both universal (`x86_64 arm64`), export `plugMain`, ad-hoc sign; `oxbow` reads `SW Fountain` / `FT01` / `source` and `SW Fountain Over` / `FT02` / `effect` and renders through both |
 
 Render cost, GPU time by `GL_TIME_ELAPSED`, median of 120 frames after 240 of warm-up, from
@@ -181,9 +255,24 @@ the source took **0.99 ms** at 720p, **2.06 ms** at 1080p and **7.86 ms** at 4K 
 Over **1.02** and **2.19 ms** at 720p and 1080p; the Screen layout at full flow and full gust
 **1.27** and **2.36 ms**. Up to about 4 000 beads and spray parcels a frame. macOS only.
 
+v0.1.1, verify.sh's run on 5 December 2026, the spray in its own coarser buffer: the source
+**0.28**, **0.30** and **0.87 ms** at 720p, 1080p and 4K; the Over **0.28** and **0.39 ms**;
+the Screen layout at full flow and full gust **0.33** and **0.39 ms**. The bench now also
+reports wall time, CPU simulation included (about 0.8–1.0 ms a frame at the defaults, a repeat
+draw 0.6–0.9 ms), the worst frame, and the frame after a stalled host. The stress case, Row,
+Steady, 20 m, 1 mm nozzles, Breakup 1, up to 58 878 beads and parcels: GPU 2.00 ms at 720p, but
+about **19 ms** of wall time a frame, nearly all CPU, and **82 ms** for the frame after a
+stalled host. On Apple's software renderer at 720p the defaults take about 280 ms a frame (5.6×
+faster than before); at 640×360 and below software cost is unchanged, roughly 150–300 ms a frame
+with the full mist.
+
 ### Not established
 
-- **Arena rendering it on a Mac**, Avenue on either platform, and Windows on a GPU.
+- **Arena rendering it moving on a Mac** (v0.1.1 has only been drawn there as stills, through
+  the REST API), Avenue on either platform, and Windows on a GPU. v0.1.1 on Windows:
+  WINDOWS_PENDING.
+- **The v0.1.1 fixes in Resolume.** The repeat draws, the premultiplied input and the GL state
+  are proven by the harness against what Resolume does, not watched in Resolume.
 - **No real music has reached it** in any host: the audio controls were checked with the
   harness's synthetic spectrum only. Onsets listen to the lowest quarter of Resolume's 64
   bins, on the assumption that kicks and snares sit there; where those bins sit in frequency
@@ -203,8 +292,8 @@ Over **1.02** and **2.19 ms** at 720p and 1080p; the Screen layout at full flow 
 - The fountain is seen face-on and has no depth.
 - The defaults were chosen over six of Resolume's bundled clips through `--pipe`, looked at as
   stills, not in a show.
-- Only ever run on an Apple M4 Max, although the macOS build has an Intel slice. No presets
-  and no OpenFX port.
+- Only ever run on an Apple M4 Max, although the macOS build has an Intel slice. No Preset
+  control (the eleven presets are only in Resolume's own menu) and no OpenFX port.
 
 The [user guide](https://stoatworks-labs.com/software/fountain/guide/) (also
 [docs/USER-GUIDE.md](docs/USER-GUIDE.md)) explains every control and lists these as known
@@ -255,9 +344,15 @@ tools/verify.sh
 
 That's the whole lot: shader hygiene and `glslc`, a fresh universal build with no warnings,
 both bundles' architecture, plist and ad-hoc signature, a host's view of them through `oxbow`
-(set `OXBOW=` to one), every check at two rasters and ten of them on the software renderer,
-the pipe, the negative controls, the mutants, the sweep for dead controls and the render cost.
-`CLAUDE.md` lists the checks one by one; `./build/fttest --all` runs them all.
+(set `OXBOW=` to one), every check at two rasters and twelve of them on the software renderer,
+the pipe, both plugins filmed with every frame drawn three times against the film drawn once,
+the negative controls, the mutants, the sweep for dead controls, the Arena presets and the
+render cost. `CLAUDE.md` lists the checks one by one; `./build/fttest --all` runs them all.
+
+The presets in Resolume's menu are written by hand in `presets/arena.json`.
+`arena_presets.py build .`, from the fleet's preset kit (stoatworks-backend/resolume-presets),
+turns that into the XML under `presets/arena/`, which is committed and compiled into the
+plugin, and `tools/verify.sh` checks it is current.
 
 Render a frame of your own:
 

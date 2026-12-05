@@ -15,24 +15,27 @@ screen behind them drifts with the wind and tears where the spray thins.
 *SW Fountain at its defaults, 5.5 s in at 120 BPM with the harness's test kicks in the Audio
 buffer, rendered by the offline harness rather than captured from Resolume.*
 
-> **Before you rely on this:** it's released at **v0.1.0**, and it's early days. The water is
+> **Before you rely on this:** this is **v0.1.1**, and it's early days. The water is
 > measured rather than asserted, by a harness that drives the real plugin class headlessly, at
 > two rasters and on a software renderer, and reads the water back off the pixels: a steady jet
 > tops out at v²/2g to 0.07 px; an arc falls along the closed-form parabola to 0.2 px; a shot
 > rises as Vt − gt²/2 to 0.08 px; beads stand one Rayleigh wavelength apart to 0.01 px; with
 > Lead the water peaks on the host's beat to 0.24 frames, and without it an onset's 15 m shot
-> tops out 105 frames late, its flight time, to 0.2 frames. Eighteen models that are wrong on
-> purpose are each shown to fail their check, and seventeen one-character mutations of the
+> tops out 105 frames late, its flight time, to 0.2 frames. Drawn three times a moment, as
+> Resolume draws, it is byte for byte what it is drawn once. Eighteen models that are wrong on
+> purpose are each shown to fail their check, and eighteen one-character mutations of the
 > shipped shaders and code are caught. Every control the harness can move changes the
 > picture. **The checks verify the stated model, not a real fountain**: how hard a nozzle is
 > disturbed, the valve and pump lags and all of the mist are chosen, not measured (see Known
 > limits).
 >
-> **In Resolume:** on Windows, in Arena 7.27.1 with no GPU (software rendering) and no sound
-> device, both plugins load with every control as declared and render, and every control that
-> can be tested without sound or a button press changes the picture. Arena 7.29.0 on a Mac
-> loads both and lists SW Fountain among the sources and SW Fountain Over among the effects,
-> but neither has been seen rendering there yet. No real music has reached it in any host.
+> **In Resolume:** on Windows, v0.1.0 in Arena 7.27.1 with no GPU (software rendering) and no
+> sound device loaded both plugins with every control as declared and rendered them, and every
+> control that can be tested without sound or a button press changed the picture. v0.1.1 on
+> Windows: WINDOWS_PENDING. On a Mac, Resolume has only driven v0.1.1 through Arena's REST API:
+> both plugins load in Arena 7.29, and their eleven presets are listed, each recalls exactly,
+> and each was drawn there as a still; nobody has watched them moving in Arena's window. No real
+> music has reached it in any host.
 >
 > Try it on a spare layer before you put it in a show.
 >
@@ -118,7 +121,10 @@ drawing.
 - **Response**: how much of the head the music sets. At 0 the pumps run at Pressure whatever
   the music; at 1 silence stops them. At the default 0.5, silence gives half the head and full
   scale all of it. The shooters follow the Low band, the arcs the Mid band; the mist bar
-  ignores the music (see Known limits).
+  ignores the music (see Known limits). Before v0.1.1, Resolume's habit of drawing each moment
+  more than once held the band levels at full, so Response did nothing there and Onset fired on
+  far more hits than it heard; from v0.1.1 a repeat draw shows the last water again and the
+  music isn't counted twice.
 - **Audio**: Resolume's audio input, which it fills with its spectrum. Nothing to set here; it
   drives Response, Onset and Sensitivity.
 - **Fire On**: what opens the shooters' valves. The arcs and the mist bar flow all the time.
@@ -129,7 +135,8 @@ drawing.
   - **Onset**: a shot on each hit in the music, picked out of the lowest quarter of Resolume's
     spectrum (kicks and snares, not hi-hats).
 - **Fire**: a shot from every shooter now, whatever Fire On says. Map it to a key or a
-  MIDI pad.
+  MIDI pad. Resolume draws each moment more than once (for its preview, its output and its
+  thumbnails); a press that lands on a repeat draw fires at the start of the next real frame.
 - **Shot**: how long a shooter's valve stays open for one shot, 40 ms to 1 s. Default 150 ms.
 - **Lead**: how early a beat-fired valve opens, as a multiple of the model's command-to-peak
   time (the valve's opening, the shot, the flight, and the beads' rise against drag), from 0
@@ -182,8 +189,48 @@ gusts tear the screen. The **Screen** layout, a wide mist bar, is the one made f
   which is what a camera sees of a projection on a fountain at night. At 0 your clip comes
   through untouched. To let the layer below show through the dry parts instead of black, use a
   blend mode such as Add or Screen on the layer.
-- The clip's alpha is the projector's: a transparent part of the clip projects nothing.
+- The clip's alpha is the projector's: a transparent part of the clip projects nothing. From
+  v0.1.1 a half-transparent edge, a keyed clip's for instance, projects at its own strength.
+  Resolume hands an effect its clip with the colour already multiplied by alpha, and before
+  v0.1.1 the Over multiplied by it again, which darkened those edges.
 - Below the waterline the Over is black (see Known limits).
+
+---
+
+## Presets in Resolume's preset menu
+
+From v0.1.1, Resolume's own preset menu, the dropdown at the top of the panel, has six presets for
+SW Fountain (under Sources) and five for SW Fountain Over (under Video Effects). Fountain has no
+Preset control of its own, so all eleven are Arena-only. Each sets the **Fountain**, **Water** and
+**Air** groups and **View**; SW Fountain's also set **Lamps** and **Exposure**.
+
+- **Night Show**: the defaults. The Show layout at 6 m, shooters fired on the beat, a 10 m frame,
+  Rainbow lamps. Pick it to get back to the out-of-the-box look.
+- **Fan in a Breeze**: the Fan layout, with a light 0.7 m/s breeze leaning the beads and the
+  mist.
+- **Row Once a Bar**: the Row's eleven shooters at 10 m through 8 mm nozzles, fired once a bar,
+  with the frame widened to 14 m so the columns fit. Slow, tall and even.
+- **Steady Beading Jets**: the Show layout at 9 m with the valves held open (Fire On Steady):
+  continuous jets that break into beads at the top, in a 14 m frame.
+- **Mist Screen in Gusts**: the Screen layout at full flow, in a 2 m/s wind at Gust 1, so the
+  curtain drifts and tears. The one to pick for SW Fountain Over's projection.
+- **Warm and Close** (SW Fountain only): the Show layout with the mist bar off and Warm lamps,
+  closer in at 7 m.
+
+SW Fountain Over has the first five; it has no lamps and no Exposure. Every preset that raises
+Pressure also widens View, so the tops stay in frame. `presets/arena.json`, in the source, has
+the exact names and values; the sections above say what each value does.
+
+There's nothing to install. The first time Arena or Avenue loads the plugins, they write them into
+`Documents/Resolume Arena/Presets/Sources/SW Fountain/` and
+`Documents/Resolume Arena/Presets/Video Effects/SW Fountain Over/` (Avenue's own folders in
+Avenue) before Resolume reads those folders, so they're there on the first launch. Loaded anywhere
+but Resolume, they write nothing. No preset touches **Audio** or **Sensitivity**, which depend on
+your audio, and on SW Fountain Over none touches **Mix** or Arena's own Opacity. **Fire** is a
+button, so no preset presses it. Fountain only replaces a preset it wrote and you haven't changed:
+edit one and yours stays, delete one and it stays gone. Delete the `SW Fountain` or
+`SW Fountain Over` folder to get them back, or set the environment variable
+`STOATWORKS_ARENA_PRESETS=off` to stop it writing anything.
 
 ---
 
@@ -195,7 +242,10 @@ screen, runs steady whatever the music and changes with the gusts over seconds. 
 the whole frame and in 25 overlapping windows a third of the frame each way, against WCAG's
 three-flashes-a-second rule, the presets in the browser demo and the defaults, with and
 without test kicks, gave no flashes at all (the largest one-frame change in any window was
-0.011 of full brightness). SW Fountain Over can only show what your clip shows, so a clip that
+0.011 of full brightness). The looks of the eleven presets in Resolume's menu were measured too:
+0 flashes a second. None of them uses **Half Beat** (four shots a second per column at 120 BPM) or
+**Onset** (it follows the music, up to 12.5 shots a second); both are on Fire On if you want them,
+but neither is in a preset. SW Fountain Over can only show what your clip shows, so a clip that
 flashes still flashes through it.
 
 ---
@@ -237,7 +287,18 @@ flashes still flashes through it.
   harness's synthetic spectrum only.
 - **Only ever run on an Apple M4 Max**, although the macOS build contains an Intel slice. On
   Windows, see the note at the top of this guide.
-- **No presets**, no OpenFX version.
+- **In Resolume on a Mac, only driven through Arena's REST API.** v0.1.1 loads in Arena 7.29 and
+  its presets are listed, recalled exactly and drawn as stills; nobody has watched it moving in
+  Arena's window. The v0.1.1 fixes (the music under Resolume's repeat draws, the Over's keyed
+  edges, Resolume's drawing state given back) are proven by the harness, not in Resolume.
+- **Cost.** From v0.1.1 the mist is drawn into its own coarser buffer: about ten times faster on
+  a GPU at 4K (8.3 ms down to 0.8 ms), at most 2–3 of 255 levels different. Without a GPU it is
+  still slow: with the full mist a software renderer takes roughly 150–300 ms a frame however
+  small the output. The heaviest settings the controls allow (Row, Steady, 20 m, 1 mm nozzles,
+  Breakup 1, about 59 000 beads) cost about 19 ms of CPU a frame, and the frame after Resolume
+  stalls 82 ms: more than a 60 fps frame, so keep tall, thin, rough steady jets for a machine
+  with room to spare.
+- **No Preset control**: the presets are only in Resolume's own menu. No OpenFX version.
 - **There's a browser demo** at
   [fountain-demo.stoatworks-labs.com](https://fountain-demo.stoatworks-labs.com/). It runs the
   plugins' own C++, compiled unmodified to WebAssembly, with their own shaders in WebGL2. The
@@ -263,3 +324,6 @@ plugin's log help most. The log is a plain text file:
 macOS    ~/Library/Logs/fountain/fountain.YYYY-MM-DD.log
 Windows  %LOCALAPPDATA%\fountain\logs\fountain.YYYY-MM-DD.log
 ```
+
+From v0.1.1 the folder is made without a shell, so on macOS a quote in your home folder's name no
+longer stops the log being written.

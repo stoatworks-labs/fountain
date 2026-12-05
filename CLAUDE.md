@@ -30,6 +30,7 @@ plume, the clock, or the onset detector.
 - Set anything by name: `./build/fttest --set "Layout=Fan" --set "Pressure=0.8"`
   (a standard control takes the host's 0..1; an option takes its name)
 - Press something later: `./build/fttest --at 100 "Fire=1"`; music in the Audio buffer: `--kicks`
+- As Resolume draws: `--repeat N` (any mode) draws every frame N times at the same host time
 - Which water is drawn: `--draw N` (1 columns, 2 beads, 4 spray)
 - Film: `./build/fttest --film 600 --size 1280x720 --script cues | ffmpeg -f rawvideo -pix_fmt rgba -s 1280x720 -r 60 -i - out.mp4`
 - A clip through it: `ffmpeg -i in.mov -f rawvideo -pix_fmt rgba - | ./build/fttest --over --pipe --fps 30 --size WxH | ffmpeg -f rawvideo -pix_fmt rgba -s WxH -r 30 -i - out.mp4`
@@ -39,9 +40,11 @@ plume, the clock, or the onset detector.
 - Everything: `tools/verify.sh` (GLSL reserved words, `glslc`, the demo's copies of the
   shaders and its .wasm's sources, the submodule pin, a fresh
   universal build with no warnings, both bundles through lipo, plist, ad-hoc signature,
-  `oxbow probe` and `selftest` when `OXBOW=` points at one; every check at 1280x720 and
-  320x180; ten again on Apple's software renderer; `--offline`; `--pipe` for both; the
-  negative controls; 17 mutants; the sweep; the bench). `KEEP_BUILD=1` reuses `build-verify/`.
+  `oxbow probe` and `selftest` when `OXBOW=` points at one; every check (21) at 1280x720 and
+  320x180; twelve again on Apple's software renderer (`redraw` and `glstate` among them);
+  `--offline`; `--pipe` for both; "Repeat draws" (both plugins filmed 150 frames with the
+  kicks, once and `--repeat 3`, byte for byte); the 18 negative controls; 18 mutants; the
+  sweep; "Arena presets"; the bench). `KEEP_BUILD=1` reuses `build-verify/`.
 - Every check at once: `./build/fttest --all`. One at a time, each at both rasters (`--size WxH`: that raster alone):
   - **No GL**: `--constants` (Rayleigh's numbers re-derived with a different Bessel routine,
     his printed table, IAPWS σ, Tanaka ρ, g_n).
@@ -61,10 +64,23 @@ plume, the clock, or the onset detector.
   - **The rest**: `--state` (a resize changes nothing but the drawing), `--clock` (a clock
     at 4.99e8 ms renders what one from 0 does; the unit settles offline; a Fire press on a
     frame with no time in it fires at the next one's start).
+  - **The host's habits (v0.1.1)**: `--follower` (offline: three dt-0 frames leave the band
+    levels where they were; the first frame snaps), `--redraw` (every frame drawn three times
+    at one host time, the kicks in, Fire On Beat and Onset, bit-exact to the run drawn once,
+    shots, onsets and band levels too), `--glstate` (a dirtied host state, units 0-3 with 3
+    active, comes back whole after InitGL, 30 frames and DeInitGL, both plugins), `--diag`
+    (the first constructors under 1 ms and no log folder; InitGL makes it through a path with
+    a quote and a space: run it alone, or the log is already open), `--mist` (the spray's
+    coarse buffer within 2 codes of it drawn at the output's raster). `--screen` also has a
+    premultiplied half-alpha clip.
 - The checks can fail: `./build/fttest --negative` (18 wrong models), `tools/mutate.sh`
-  (17 mutants, arm64, 320x180, perl alarm at 300 s).
+  (18 mutants, arm64, 320x180, perl alarm at 300 s; v0.1.1's is `--follower`'s).
 - No dead controls: `python3 tools/sweep.py` (both plugins; `--bare` drops the contexts).
-- Render cost: `./build/fttest --bench` (720p, 1080p, one 4K run).
+- Render cost: `./build/fttest --bench` (720p, 1080p, one 4K run; `--size WxH` runs every case
+  at that raster alone). GPU median and worst, plus wall time (CPU simulation included): median,
+  worst, one repeat draw, and the frame after a stalled host (0.1 s at once, 24 substeps). It
+  includes a stress case: Row, Steady, 20 m, 1 mm, Breakup 1, ~59k beads, ~19 ms wall a frame,
+  82 ms after a stall.
 - `FTTEST_RENDERER=software` runs any of it on Apple's software renderer.
 - Shared Mac: arm64 builds while iterating, no 4K loops, never kill a process you didn't start.
 
@@ -77,6 +93,20 @@ plume, the clock, or the onset detector.
   valve edge, each in closed form. Only beads (RK4, quadratic drag) and spray (exact linear
   drag toward the air) are stepped.
 - **Pressure is in metres of head**: the drag-free apex of a shooter at full drive.
+- **A frame with no time in it moves nothing.** Resolume draws each instant 2+ times at one
+  SetTime. `IsRepeat()` (the fleet's guard, `kRepeatSeconds` 0.0005, `kMaxRepeats` 8) redraws
+  the last water with no clock, audio, beat or simulation; a Fire press waits for the next real
+  frame. A `dt > 0 ? … : 1` coefficient snaps on every Resolume repeat draw; it showed up as
+  Response stuck at full and nearly double the onsets. `Audio.cpp`'s coefficient returns 0 for
+  dt 0 (1 only on the first frame).
+- **The Over's input is premultiplied** (as Resolume hands an effect its input): the light is
+  rgb as it stands, never rgb × a.
+- **The spray has its own coarse buffer** (`mist`, 1/`MistFactor` of the output each way, 1-8,
+  σ0 at least 4 texels, a texel of margin), read back bilinearly by hand in the composite.
+  Test hooks: `SetMistFactorForTest(n)` (1 = the output's raster), `MistFactor()`,
+  `RepeatDraws()`.
+- **`GLState.h`** saves and restores the host's program, units 0-2, draw and read
+  framebuffers and renderbuffer as well as the rest, around InitGL, ProcessOpenGL and DeInitGL.
 - All host parameters are 0..1 and mapped in `Controls.cpp`; options hold the element index;
   Fire acts on the rising edge.
 - GLSL reserved words (`patch sample input output filter common active half layout flat
@@ -100,6 +130,25 @@ plume, the clock, or the onset detector.
   `~/Projects/resolume/fountain` (worktrees for every edit). The spec is
   `~/Projects/resolume/specs/SPEC-fountain.md`.
 
+## Arena presets
+- SW Fountain has six (`presets/arena/Sources/SW Fountain/`), SW Fountain Over five
+  (`presets/arena/Video Effects/SW Fountain Over/`), all Arena-only (there is no Preset
+  control): Night Show, Fan in a Breeze, Row Once a Bar, Steady Beading Jets, Mist Screen in
+  Gusts, and Warm and Close for the source only. Ledger `FT01`
+  (`arena_presets_embed(fountain_core … FT01)`).
+- **`presets/arena.json` is hand-written.** Edit it, then
+  `python3 ~/Projects/infrastructure/stoatworks-backend/resolume-presets/arena_presets.py build <worktree>`
+  for `presets/arena/**.xml`, compiled in by `cmake/ArenaPresets.cmake`. Commit both: the build
+  only embeds the XML. Options are by NAME, looked up in `presets/arena-schema.json`.
+- `keep`: Audio, Sensitivity; on the Over also Mix and Opacity. Fire and the About block are
+  never carried. No preset uses Half Beat or Onset (flashing).
+- `presets/arena-schema.json` is `arena_presets.py harvest <worktree>` against a running Arena;
+  redo it when a control changes. `check` and `shots` need Arena restarted on the new build.
+- `source/ArenaPresets.{h,cpp}` and `cmake/ArenaPresets.cmake` are vendored by the kit's
+  `sync.sh`; edit the master. The constructor calls `installBundled`, which writes only inside
+  Arena/Avenue, once per process, never under `__EMSCRIPTEN__`, and never deletes: keep preset
+  names stable once shipped. So the constructor is not diskless inside Resolume.
+
 ## Browser demo
 - `demo/` is served at https://fountain-demo.stoatworks-labs.com/ by the Worker in
   `wrangler.toml` (a route, plus a proxied AAAA `100::` record for `fountain-demo`: delete the
@@ -108,7 +157,9 @@ plume, the clock, or the onset detector.
 - **`demo/fountain-core.{js,wasm}` is the plugin's C++, compiled and committed.** After ANY
   change under `source/` (the generated `StoatworksAbout*.h` included), run
   `demo/tools/build-wasm.sh` (emscripten's `em++`) and commit both outputs and
-  `demo/wasm/inputs.sha256`; `tools/verify.sh` fails until you do.
+  `demo/wasm/inputs.sha256`; `tools/verify.sh` fails until you do. `check_shaders.py` skips
+  `source/ArenaPresets.cpp` (the page has no preset folder; `Fountain.cpp` compiles the call
+  out under `__EMSCRIPTEN__`).
 - `demo/shaders.js` is a copy: after changing a shader, `python3 demo/tools/check_shaders.py
   --write`. The same script checks the glue's copy of fttest's `feedKicks` and the .wasm's
   input hashes.
@@ -123,4 +174,6 @@ plume, the clock, or the onset detector.
     ~/Library/Logs/fountain/fountain.YYYY-MM-DD.log
     %LOCALAPPDATA%\fountain\logs\fountain.YYYY-MM-DD.log
 
-`FOUNTAIN_LOG_DIR` overrides the folder.
+`FOUNTAIN_LOG_DIR` overrides the folder. The folder is made with mkdir(2), never a shell, so a
+quote in the path is fine. InitGL opens the log; inside Resolume the first constructor's preset
+installer can open it earlier (`presetLog` calls `diag::init`).

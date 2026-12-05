@@ -5,6 +5,11 @@ Lead, the mist and its plume, the clock or the onset detector. `CLAUDE.md` has t
 the spec is `~/Projects/resolume/specs/SPEC-fountain.md` (its As-built section records where
 this repo departs from it).
 
+Public at github.com/stoatworks-labs/fountain, released at **v0.1.0** on 2026-11-18. **v0.1.1**
+adds Arena-native presets (six for the source, five for the Over, below) and the fixes under
+"Resolume's habits, found for v0.1.1" in the traps. On macOS Resolume has only driven it through
+its REST API (the presets); v0.1.1 on Windows: WINDOWS_PENDING.
+
 ## The idea
 
 **The music opens valves; the water is a ballistic object; the picture is wherever the water
@@ -27,8 +32,14 @@ parallel) is not used.
   with its own dense host order (`HostOrder( isEffect )`), the About block last. Lamps and
   Exposure are the source's, Mix the Over's.
 - **All physics on the CPU in double, in metres and seconds**, on the plugin's own relative
-  clock. The GPU draws instanced quads (column segments, beads, spray splats) into an RGBA32F
-  buffer of lamp-weighted optical depth, then one composite pass. Every coverage is computed
+  clock. The GPU draws instanced quads (column segments, beads, spray splats) into RGBA32F
+  buffers of lamp-weighted optical depth, then one composite pass. From v0.1.1 the spray has its
+  own buffer, coarser than the output by a whole factor (`MistFactor`, 1 to 8, chosen so a new
+  parcel's σ0 is at least 4 of its texels; a texel of margin all round), and the composite
+  reads it back by hand-made bilinear interpolation (a float texture need not filter); the
+  columns and beads stay in the full-size buffer. The spray's `Footprint` uniform is an output
+  pixel's variance in the coarse buffer's texels. In v0.1.0 the spray went into the single
+  full-size buffer too, and its overdraw was hundreds of times the frame. Every coverage is computed
   in the fragment shader as a box filter (a pixel against a strip, a disc, a normalised
   Gaussian widened to σ² + ¼ px²), never by the rasteriser's antialiasing, so a 1 px tolerance
   is a property of the filter and survives another rasteriser.
@@ -84,8 +95,10 @@ parallel) is not used.
   and it keeps "the clip only where there is water" literally true of the output. Making the
   dry pixels transparent (alpha = W) would let the layer below show through the gaps, which a
   user can already get with a blend mode. At Mix 0 the clip comes through bit for bit, alpha
-  included. The clip's own alpha is the projector's: light = rgb × a, so a transparent clip
-  projects nothing.
+  included. The clip's own alpha is the projector's. **The input is premultiplied** (Resolume
+  hands an effect its input that way), so light = rgb as it stands and a transparent clip
+  projects nothing; until v0.1.1 it was rgb × a, which counted alpha twice and darkened a keyed
+  clip's half-transparent edges (`--screen`'s premultiplied half-alpha case).
 - **Below the waterline the Over is black.** The basin would catch the projection too, but the
   model has no basin surface to put it on; the source draws a dark basin with a dim mirror of
   the water there.
@@ -99,7 +112,9 @@ parallel) is not used.
   or goes black. SpaceUniverse_04 has only 121 frames, so the script loops its input.
 - **Test hooks.** `SimHooks` (gravity scale, speed law, wavelength, drag scale, Euler beads,
   angle offset, the predictor ignoring the valve, the valve held per frame, the mist deaf to
-  the wind, a solo mask, the clock scale) and the plugin's `Set...ForTest` setters exist for the
+  the wind, a solo mask, the clock scale), the plugin's `Set...ForTest` setters (from v0.1.1
+  `SetMistFactorForTest`, which forces the spray's factor, 1 being the output's raster) and the
+  read-outs `RepeatDraws()` and `MistFactor()` exist for the
   harness and its negative controls; nothing in the plugin's own operation calls them, and
   every default is the physics.
 - **The harness's music** (`feedKicks`): a steady bass bed in the low quarter, a hi-hat of
@@ -157,6 +172,56 @@ parallel) is not used.
 - **`--flight`'s 3%-weak-gravity negative passes the 320×180 rise** (0.69 px against 1 px);
   it fails at 720p and on the landing frame, so it is caught, but only at the finer raster.
 
+### Resolume's habits, found for v0.1.1
+
+Each was a real defect, and each has a check that fails on v0.1.0's code.
+
+- **A `dt > 0 ? … : 1` coefficient snaps on every Resolume repeat draw; it showed up as
+  Response stuck at full and nearly double the onsets.** Resolume draws each instant two or
+  more times (preview, output, thumbnails) at one SetTime. `Audio.cpp`'s one-pole coefficient
+  returned 1 for a frame with no time in it, so every repeat applied a whole release: the
+  followers never released, each band's normalising peak collapsed to its level, and the band
+  levels read 1.0. `--redraw` on the old code: onsets 16 for 9, 112 shots for 63 on Onset,
+  Low and Mid at 1.0000 against 0.6673 and 0.7976. **A frame with no time now returns 0** (no
+  attack, release or decay), except the very first (`snap`, nothing to filter from).
+  `--follower` checks the analyser alone, offline; its mutant (`0 -> 1`) is the old snap.
+- **The fleet's repeat guard** (`FountainPlugin::IsRepeat`, `kRepeatSeconds` 0.0005,
+  `kMaxRepeats` 8) sits in front of all of it: a draw whose host time moved by less than that
+  (and not backwards) redraws the last frame's water, with no clock step, no audio, no beat and
+  no simulation. Before the unit is settled only an identical raw host time is a repeat (the
+  wall clock moves between two draws of one moment). More than 8 in a row is a stopped clock,
+  and every draw counts again. A Fire press that lands on a repeat stays in `firePresses` for
+  the next real frame. The audio fix alone already passes `--redraw`; the guard is kept as the
+  fleet's, and it spares a repeat the simulation and its cost.
+- **The Over read Resolume's premultiplied input as straight colour** and multiplied by alpha
+  again (above). `--screen` now has a half-alpha case: the card at alpha 128/255,
+  premultiplied, must be rgb × M to 2 codes; it is 0.0000.
+- **The GL state.** `SavedGLState` left the program, the 2D textures on units 0–2, the draw
+  and read framebuffers and the renderbuffer at 0 (ffglex's scoped bindings clear rather than
+  restore). It now saves and restores all of them, `ScopedGLState` sets unit 0 active for the
+  passes (a scoped binding lands on whatever unit is active), and InitGL and DeInitGL are
+  wrapped too. `--glstate` dirties a host state first (program, VAO and buffer, textures on
+  units 0–3 with unit 3 active, separate draw and read framebuffers, a renderbuffer, blend,
+  depth, scissor, cull, pixel-store alignments, clear colour) and requires every item back
+  after InitGL, 30 frames and DeInitGL, both plugins. `GLState.h`'s comments are the authority
+  on what is saved.
+- **`Diag` made its log folder with `std::system( "mkdir -p '…'" )`**: milliseconds, a fork
+  inside a host that may hold a malloc lock on another thread, and a quote in `$HOME` broke the
+  command. Now mkdir(2) one component at a time. `--diag` times the process's first source and
+  Over constructors (14 µs, limit 1 ms; run it on its own, or the log is already open) and
+  checks the constructor made no log folder, then that InitGL makes it through a path with a
+  quote and a space. The constructor is **not** diskless: inside Arena or Avenue the first
+  instance calls `installBundled` (the presets), whose logger `presetLog` calls `diag::init`
+  itself so the line is not lost.
+- **The spray's cost grew with the raster.** Each parcel is a Gaussian 7σ across that grows past
+  a metre, thousands aloft, so at the output's raster the overdraw was hundreds of times the
+  frame: half a second a frame at 640×360 on Apple's software renderer. The coarse buffer
+  (above) took the 4K GPU time from 8.3 to 0.8 ms and 720p software 5.6× faster; `--mist`
+  holds the picture within 2 codes of the full-size draw (worst 1.53). Where the factor is
+  already 1 (640×360 and below at View 10) software cost is unchanged, and with full mist
+  software has a floor of roughly 150–300 ms a frame. The stress case (Row, Steady, 20 m, 1 mm,
+  Breakup 1, ~59k beads) is CPU-bound: ~19 ms wall a frame, 82 ms for a stalled host frame.
+
 ## Verified, and assumed
 
 Verified, by `tools/verify.sh` on 16 November 2026 (numbers in README's Status): every claim
@@ -178,7 +243,14 @@ milliseconds and the vote settled on them. On this Mac (7.29.0) Arena loaded and
 both bundles; neither was put on a clip. The expectation is plugin-bench's
 `arena/expect/fountain.json`.
 
-Not done: Arena rendering it on a Mac; real music; Windows on a GPU; presets, an OpenFX port.
+v0.1.1 (2026-12-05): `tools/verify.sh` green on this Mac, its oxbow step, "Repeat draws" and
+"Arena presets" steps included: 21 checks at both rasters on the GPU, 12 on the software
+renderer, 18 negative controls and 18 mutants caught, the sweep clean. In Arena 7.29 on this
+Mac, through its REST API only: both plugins loaded, every preset listed and recalled exactly
+(`arena_presets.py check`), each drawn as a still (`shots`, the Over on a test picture); none
+watched moving. v0.1.1 on Windows: WINDOWS_PENDING.
+
+Not done: Arena rendering it moving on a Mac; real music; Windows on a GPU; an OpenFX port.
 
 ## Would this hold on another rasteriser, at another raster?
 
@@ -200,6 +272,11 @@ One line per check.
 - `--wind`: yes; a τ-weighted centroid over ~2 400 splats, 2 px.
 - `--state`: bit-exact, same context only (Apple's software renderer differs across contexts: honeydew's trap); on another renderer the claim is the same frame, not the same bits.
 - `--clock`: bit-exact, same context only, as `--state`; the unit check and the press on a frame with no time are state (shot counts and exact times).
+- `--follower`: no GL; the analyser's state only.
+- `--redraw`: bit-exact between two runs on one renderer (drawn once against drawn three times); the shot, onset and band counts are state. On the software list.
+- `--glstate`: GL queries, exact on any driver that reports state; on the software list.
+- `--diag`: no picture; wall time and the file system.
+- `--mist`: yes to 2 codes; the coarse buffer and the reference are drawn by the same shaders in one context. At 320×180 the factor is 1 at the defaults, so the check bites only at 720p and up (and the Screen case at View 4 m).
 
 ## The negative controls and mutants
 
@@ -228,7 +305,7 @@ One line per check.
 
 `--alpha` has no negative control; its mutant (alpha mixed toward 0) is caught.
 
-`tools/mutate.sh`, 17 one-character mutants, each built arm64 and run at 320×180 under a
+`tools/mutate.sh`, 18 one-character mutants, each built arm64 and run at 320×180 under a
 300 s alarm, all caught: a segment's first end mirrored (`--range`), the source's Beer–Lambert
 sign (`--apex`), a bead mirrored (`--breakup`), a spray splat mirrored (`--wind`), the Over
 lighting dry air (`--screen`), the Over's alpha toward 0 (`--alpha`), Torricelli with 3 for 2
@@ -236,7 +313,8 @@ lighting dry air (`--screen`), the Over's alpha toward 0 (`--alpha`), Torricelli
 exponent h·τ (`--lag`), the beads' rise subtracted from the lead (`--lead`), the mist carried
 against the wind (`--wind`), the drag constant g·v_t² (`--drag`), the breakup age ln × q
 (`--breakup`), the clock fallback upside down (`--clock`), the cold start primed with 1
-(`--late`), a press on a frame with no time in it forgotten by the next frame (`--clock`).
+(`--late`), a press on a frame with no time in it forgotten by the next frame (`--clock`), a
+frame with no time in it releasing the audio followers whole (`--follower`, v0.1.1).
 
 ## The sweep's honest list
 
@@ -310,8 +388,9 @@ main. Both plugins on one page; `?plugin=over` opens the Over.
   no time, so the water carries on); a Fire press while paused waits for Play (below); frames
   are display refreshes; WebAssembly has no fused multiply-add and musl's libm (doubles
   may differ in the last digits, not measured here; the PCG hashes cannot); the Over's clip is generated or the visitor's,
-  premultiplied by the kit where the plugin expects straight colour (so the kit's alpha clip
-  is left out); Fire is a press-and-release button; the About block is off the panel; GL is
+  premultiplied by the kit, which from v0.1.1 is what the plugin takes (as Resolume hands an
+  effect its input), so the kit's alpha clip is back among the sources; in v0.1.0 the
+  plugin expected straight colour and the alpha clip was left out; Fire is a press-and-release button; the About block is off the panel; GL is
   WebGL2 with float render targets and float blending, refused without them; nothing is
   measured here (the plugin's own Arena results are in the README's Status).
 - **Found in the plugin, and fixed before the release**: a Fire press arriving on a frame
@@ -327,9 +406,54 @@ main. Both plugins on one page; `?plugin=over` opens the Over.
   task as the frame (`preserveDrawingBuffer` is false); the read-outs need a converter
   instance before the renderer exists, or they show 0..1 until first touched; a long Audio
   buffer option overflowed a 390 px screen.
+- **v0.1.1**: `demo/shaders.js` regenerated (the spray's `Footprint`, the composite's `Mist`
+  and `MistFactor`, the premultiplied light) and `demo/fountain-core.{js,wasm}` rebuilt with
+  `demo/wasm/inputs.sha256`. The preset installer is compiled out under `__EMSCRIPTEN__` (the
+  page has no preset folder), and `check_shaders.py` skips `ArenaPresets.cpp` when it hashes
+  the .wasm's sources. The page's own presets are its own; the Arena presets are not ported.
 - **Done at the release** (2026-11-18): `stoatworks-backend/resolume-demo/sync.sh` lists
   fountain, and `index.html` has the `project-page` meta, an `og:image` (the site's thumbnail)
   with a large `twitter:card`, and project-page and guide links in its `<noscript>`.
+
+## Arena-native presets (v0.1.1)
+
+Six presets in Resolume's own preset menu for SW Fountain (`presets/arena/Sources/SW Fountain/`)
+and five for SW Fountain Over (`presets/arena/Video Effects/SW Fountain Over/`), written by the
+fleet kit (`~/Projects/infrastructure/stoatworks-backend/resolume-presets/`): Night Show (the
+defaults), Fan in a Breeze (Fan, Wind 0.7 m/s), Row Once a Bar (Row, 10 m, Bar, 8 mm nozzles,
+View 14 m), Steady Beading Jets (Show, 9 m, Steady, View 14 m), Mist Screen in Gusts (Screen,
+Wind 2 m/s, Gust 1, Screen 1) and, for the source only, Warm and Close (Screen 0, View 7 m,
+Warm lamps). Every one sets the Fountain, Water and Air groups and View (the source's also Lamps
+and Exposure). A preset that raises Pressure widens View so the columns stay in frame. Ledger
+keyed `FT01` (`arena_presets_embed(fountain_core … FT01)` in `CMakeLists.txt`).
+
+- **There is no Preset control, so every preset is Arena-only and `presets/arena.json` is
+  written by hand.** Edit it, then run
+  `python3 ~/Projects/infrastructure/stoatworks-backend/resolume-presets/arena_presets.py build <worktree>`,
+  which writes `presets/arena/**.xml`. `cmake/ArenaPresets.cmake` compiles that in, so commit
+  both: the build needs nothing but CMake. verify.sh's "Arena presets" step runs the kit's
+  `build . --check` and fails if the XML is stale; it is skipped loudly when the kit is missing
+  (`ARENA_PRESETS_KIT` overrides the path).
+- **Values are the host's 0..1**, options by NAME ("Show", "Beat", "Rainbow"), looked up in
+  `presets/arena-schema.json`. Convert with the plugin's own inverse functions in
+  `Controls.cpp` (Pressure, Nozzle and View are geometric, Wind linear).
+- **`keep` (no preset touches them):** Audio and Sensitivity on both (they depend on the
+  operator's audio), and on the Over Mix and Arena's Opacity. Fire is a button and is never
+  carried; nor is the About block.
+- **Flashing:** 0 flashes a second measured for these looks. No preset uses Half Beat (4 shots
+  a second per column at 120 BPM) or Onset (follows the music, up to 12.5 a second); keep it so.
+- **Against a running Arena:** `arena_presets.py harvest <worktree>` re-reads the control list
+  into `presets/arena-schema.json` (redo it when a control changes); `check` and `shots` need
+  Arena restarted on the new build, because it reads the preset folder once, at startup.
+- **The install:** the constructor calls `installBundled` once per process, only inside Arena or
+  Avenue (never under `__EMSCRIPTEN__`). It replaces only a preset it wrote and the user hasn't
+  edited, and never deletes one, so a renamed or dropped preset stays on users' disks: keep the
+  names stable. `STOATWORKS_ARENA_PRESETS=off` stops it. `source/ArenaPresets.{h,cpp}` and
+  `cmake/ArenaPresets.cmake` are vendored by the kit's `sync.sh`: fix the master, never here.
+- Names are file names: Arena drops commas from a listed name, and the kit's `build` refuses
+  one.
+- In Arena 7.29 on macOS all eleven were listed, recalled exactly and drawn as stills, never
+  watched moving.
 
 ## Open questions
 
