@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<Preset name="Steady Beading Jets" uniqueId="FT01" className="SW Fountain">
+  <versionInfo name="Resolume Arena" majorVersion="7" minorVersion="29" microVersion="0" revision="33052"/>
+  <VideoSource storage="0" name="VideoSource" type="GeneratorVideoSource">
+    <RenderPass name="SW Fountain" type="FFGLGenerator" uniqueTypeId="FT01" uniqueId="5883929823030" baseType="Generator">
+      <Params name="Params">
+        <ParamChoice name="Layout" T="FLOAT" default="0" value="0" storeChoices="0"/>
+        <ParamRange name="Pressure" T="DOUBLE" default="0.6736209988594055" value="0.7835">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Response" T="DOUBLE" default="0.5" value="0.5">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamChoice name="Fire On" T="FLOAT" default="1" value="0" storeChoices="0"/>
+        <ParamRange name="Shot" T="DOUBLE" default="0.41062653064727783" value="0.4106">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Lead" T="DOUBLE" default="0.6666666865348816" value="0.6667">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Nozzle" T="DOUBLE" default="0.5578858852386475" value="0.5579">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Breakup" T="DOUBLE" default="0.6111111044883728" value="0.6111">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Valve" T="DOUBLE" default="0.20000000298023224" value="0.2">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Pump" T="DOUBLE" default="0.6069119572639465" value="0.6069">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Wind" T="DOUBLE" default="0.5" value="0.5">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Gust" T="DOUBLE" default="0.3499999940395355" value="0.35">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="Screen" T="DOUBLE" default="0.5" value="0.5">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamRange name="View" T="DOUBLE" default="0.6241963505744934" value="0.7154">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+        <ParamChoice name="Lamps" T="FLOAT" default="2" value="2" storeChoices="0"/>
+        <ParamRange name="Exposure" T="DOUBLE" default="0.5" value="0.5">
+          <PhaseSourceStatic name="PhaseSourceStatic"/>
+        </ParamRange>
+      </Params>
+      <FFGLPlugin name="FFGLPlugin" uniqueId="FT01"/>
+    </RenderPass>
+  </VideoSource>
+</Preset>

@@ -533,7 +533,7 @@ const DIFFERENCES = [
   'Paused, a moved control redraws the frame without advancing the water. A Fire press while paused is held: a frame where no time has passed launches nothing, so the plugin keeps the press and fires it at the start of the next frame that has time, the first after Play. It does the same in a host that renders a frame without moving its clock.',
   'A frame here is one of the display’s refreshes (60 or 120 a second, and whenever the browser gets round to it), not Resolume’s output frame. The physics does not depend on it — the intact column is closed form on a 240 Hz grid of launch times, beads and spray are stepped at most 1/240 s at a time, and a shot opens at the moment inside the frame its beat fell — but which instants are drawn does.',
   'WebAssembly is not the Mac’s arm64. It has no fused multiply-add, and its exp, sin and pow are musl’s, not Apple’s, so the simulation’s doubles can differ from the plugin built for a Mac in the last digits; the spray’s PCG hashes are integer arithmetic and cannot. What reaches the GPU is rounded to float, as in the plugin, and then rasterised by this browser’s GPU, not the Mac’s. Checked once against the plugin’s harness on the same settings and a 60 fps clock, with the valves held open, a frame of this page agreed with the harness’s to one 8-bit code, for both plugins (one frame apart: the frame the plugin’s clock settles on advances nothing here, and the harness skips the vote).',
-  'SW Fountain Over’s clip is the kit’s generated one, or your own image or video. The kit hands over premultiplied colour, and the plugin treats its input as straight colour times alpha (the projector’s light is rgb × a), so over a half-transparent edge the light would be counted twice. The page’s own clips are all opaque, which is why the kit’s shape-on-transparency clip is not among them; an image of your own with transparency would show the double count at its edges. In Arena the effect gets the composition’s own frame; here its whole texture is used, unpadded.',
+  'SW Fountain Over’s clip is the kit’s generated one, or your own image or video. The kit hands over premultiplied colour, as Resolume hands an effect its input, and the plugin takes it as such: the projector’s light is the clip’s rgb as it stands, its alpha not counted a second time. In Arena the effect gets the composition’s own frame; here its whole texture is used, unpadded.',
   'Fire is FF_TYPE_EVENT; the button sends the press and the release, 1 then 0, as the harness’s Press() does. The About block (a credit line and its buttons) is declared by the plugin and left off this panel. Audio, an FF_TYPE_BUFFER, is the host row’s, above.',
   'Switching the Plugin dropdown is a new instance at that constructor’s defaults, as in Resolume. The two declare the same controls with the same defaults but for Lamps and Exposure (the source’s) and Mix (the Over’s).',
   'Nothing here is measured. The plugin itself has loaded and rendered in Resolume Arena on Windows, on software rendering, and has never heard a sound in a host (its README’s Status says what was seen). Its harness, fttest, drives the same class headlessly on a synthetic clock and reads the water back off the pixels: a jet tops out at v²/2g to 0.07 px, an arc falls on its parabola to 0.2 px, beads stand one Rayleigh wavelength apart to 0.01 px, Lead peaks the water on the beat to 0.24 frames, and 18 wrong models and 17 one-character mutants are caught. That harness, not this page, is the reason to believe the fountain.',
@@ -569,10 +569,9 @@ mounted = mountDemo({
     ],
   },
 
-  // For SW Fountain Over only, and all opaque: the kit's 'alpha' clip is left
-  // out because the kit's premultiplied colour is not the straight colour the
-  // plugin expects (see the notes at the foot).
-  sources: ['scene', 'bars', 'grid', 'spot', 'ramp'],
+  // For SW Fountain Over only. The kit's colour is premultiplied, as an
+  // effect's input is in Resolume, which is what the plugin takes.
+  sources: ['scene', 'bars', 'grid', 'spot', 'ramp', 'alpha'],
 
   params: PARAMS,
   presets: kitPresets(initialVariant),

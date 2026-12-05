@@ -391,6 +391,8 @@ def check_wasm():
     for name in sorted(os.listdir(os.path.join(REPO, "source"))):
         if name in ("SourcePlugin.cpp", "EffectPlugin.cpp"):
             continue  # the registrations: the page constructs the plugin itself
+        if name == "ArenaPresets.cpp":
+            continue  # writes Resolume's preset folder; the page has none (Fountain.cpp skips the call)
         if (name.endswith(".h") or name.endswith(".cpp")) and f"source/{name}" not in recorded:
             print(f"FAIL  source/{name} is newer than the .wasm's manifest -- rebuild")
             problems += 1

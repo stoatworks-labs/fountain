@@ -1,0 +1,317 @@
+{
+  "SW Fountain": {
+    "uid": "FT01",
+    "kind": "source",
+    "harvested_from": "Arena 7.29.0",
+    "params": [
+      {
+        "name": "Layout",
+        "type": "choice",
+        "options": [
+          "Show",
+          "Row",
+          "Arcs",
+          "Fan",
+          "Screen"
+        ],
+        "default": "Show",
+        "values": [
+          0.0,
+          1.0,
+          2.0,
+          3.0,
+          4.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "Pressure",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.6736209988594055
+      },
+      {
+        "name": "Response",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5
+      },
+      {
+        "name": "Audio",
+        "type": "kept"
+      },
+      {
+        "name": "Fire On",
+        "type": "choice",
+        "options": [
+          "Steady",
+          "Beat",
+          "Half Beat",
+          "2 Beats",
+          "Bar",
+          "Onset"
+        ],
+        "default": "Beat",
+        "values": [
+          0.0,
+          1.0,
+          2.0,
+          3.0,
+          4.0,
+          5.0
+        ],
+        "default_value": 1.0
+      },
+      {
+        "name": "Shot",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.41062653064727783
+      },
+      {
+        "name": "Lead",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.6666666865348816
+      },
+      {
+        "name": "Sensitivity",
+        "type": "kept"
+      },
+      {
+        "name": "Nozzle",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5578858852386475
+      },
+      {
+        "name": "Breakup",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.6111111044883728
+      },
+      {
+        "name": "Valve",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.20000000298023224
+      },
+      {
+        "name": "Pump",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.6069119572639465
+      },
+      {
+        "name": "Wind",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5
+      },
+      {
+        "name": "Gust",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.3499999940395355
+      },
+      {
+        "name": "Screen",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5
+      },
+      {
+        "name": "View",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.6241963505744934
+      },
+      {
+        "name": "Lamps",
+        "type": "choice",
+        "options": [
+          "White",
+          "Warm",
+          "Rainbow",
+          "Duo"
+        ],
+        "default": "Rainbow",
+        "values": [
+          0.0,
+          1.0,
+          2.0,
+          3.0
+        ],
+        "default_value": 2.0
+      },
+      {
+        "name": "Exposure",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5
+      }
+    ]
+  },
+  "SW Fountain Over": {
+    "uid": "FT02",
+    "kind": "effect",
+    "harvested_from": "Arena 7.29.0",
+    "params": [
+      {
+        "name": "Opacity",
+        "type": "kept"
+      },
+      {
+        "name": "Layout",
+        "type": "choice",
+        "options": [
+          "Show",
+          "Row",
+          "Arcs",
+          "Fan",
+          "Screen"
+        ],
+        "default": "Show",
+        "values": [
+          0.0,
+          1.0,
+          2.0,
+          3.0,
+          4.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "Pressure",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.6736209988594055
+      },
+      {
+        "name": "Response",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5
+      },
+      {
+        "name": "Audio",
+        "type": "kept"
+      },
+      {
+        "name": "Fire On",
+        "type": "choice",
+        "options": [
+          "Steady",
+          "Beat",
+          "Half Beat",
+          "2 Beats",
+          "Bar",
+          "Onset"
+        ],
+        "default": "Beat",
+        "values": [
+          0.0,
+          1.0,
+          2.0,
+          3.0,
+          4.0,
+          5.0
+        ],
+        "default_value": 1.0
+      },
+      {
+        "name": "Shot",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.41062653064727783
+      },
+      {
+        "name": "Lead",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.6666666865348816
+      },
+      {
+        "name": "Sensitivity",
+        "type": "kept"
+      },
+      {
+        "name": "Nozzle",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5578858852386475
+      },
+      {
+        "name": "Breakup",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.6111111044883728
+      },
+      {
+        "name": "Valve",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.20000000298023224
+      },
+      {
+        "name": "Pump",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.6069119572639465
+      },
+      {
+        "name": "Wind",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5
+      },
+      {
+        "name": "Gust",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.3499999940395355
+      },
+      {
+        "name": "Screen",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5
+      },
+      {
+        "name": "View",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.6241963505744934
+      },
+      {
+        "name": "Mix",
+        "type": "kept"
+      }
+    ]
+  }
+}

@@ -40,6 +40,7 @@ MUTANTS=(
 	"source/Fountain.cpp|clockScale  = hostDelta < 1.0 ? 1.0 : 0.001;|clockScale  = hostDelta > 1.0 ? 1.0 : 0.001;|--clock|C++: the clock-unit fallback upside down, < -> >"
 	"source/Audio.cpp|			flux = 0.0f;|			flux = 1.0f;|--late|C++: the cold start primed with a flux of 1, not 0, 0 -> 1"
 	"source/Sim.cpp|	heldPresses += in.presses;|	heldPresses  = in.presses;|--clock|C++: a press on a frame with no time in it forgotten by the next, += -> ' ='"
+	"source/Audio.cpp|		return snap ? 1.0f : 0.0f;|		return snap ? 1.0f : 1.0f;|--follower|C++: a frame with no time in it releases the followers whole, 0 -> 1"
 )
 
 limit() {

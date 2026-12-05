@@ -166,7 +166,7 @@ step "Software renderer (CI's, at 320x180)"
 # picture and alpha, and the clock. --state takes 143 s there (it renders at
 # 1280x720 too) and --lead, --late and --wind run hundreds of frames with
 # thousands of parcels; they run on the GPU above.
-SOFTWARE="apex range flight drag breakup lag louder screen alpha clock"
+SOFTWARE="apex range flight drag breakup lag louder screen alpha clock redraw glstate"
 for check in $SOFTWARE; do
 	if out=$( FTTEST_RENDERER=software "$FTTEST" --$check --size 320x180 2>&1 ); then
 		printf '   ok   fttest --%s (software): %s measurements\n' "$check" "$( printf '%s\n' "$out" | grep -c '^  ok' )"
@@ -232,6 +232,23 @@ done
 rm -f "$raw" "$cues" "$out"
 
 #---------------------------------------------------------------------------
+step "Repeat draws (Resolume draws each moment two or more times)"
+#---------------------------------------------------------------------------
+# Every frame drawn three times at one host time, as Resolume does for its
+# preview, output and thumbnails, must be byte for byte the film drawn once --
+# with the harness's kicks in the Audio buffer, which is what an audio follower
+# that applied a whole release on a frame with no time in it got wrong.
+once=$( mktemp ); thrice=$( mktemp )
+for flavour in "" "--over"; do
+	label=${flavour:-source}
+	"$FTTEST" $flavour --film 150 --kicks --size 160x90 > "$once" 2>/dev/null || fail "$label: --film 150 --kicks"
+	"$FTTEST" $flavour --film 150 --kicks --size 160x90 --repeat 3 > "$thrice" 2>/dev/null || fail "$label: --film 150 --kicks --repeat 3"
+	cmp -s "$once" "$thrice" || fail "$label: every frame drawn three times differs from it drawn once"
+	echo "ok   $label: 150 frames with the kicks, each drawn three times at one host time, byte for byte the film drawn once ($( wc -c < "$once" | tr -d ' ' ) bytes)"
+done
+rm -f "$once" "$thrice"
+
+#---------------------------------------------------------------------------
 step "Negative controls"
 #---------------------------------------------------------------------------
 # Every check above, against a model that is deliberately wrong, required to
@@ -253,6 +270,22 @@ step "Dead controls"
 #---------------------------------------------------------------------------
 # The only thing that catches a uniform whose name does not match the C++.
 python3 tools/sweep.py --build "$BUILD" || fail "a dead control"
+
+#---------------------------------------------------------------------------
+# Arena presets: the XML compiled into the plugin (presets/arena/**.xml) must be
+# what presets/arena.json says, built by the fleet kit in
+# stoatworks-backend/resolume-presets. The kit lives outside this repo, so a
+# machine without the backend checkout skips the check.
+#---------------------------------------------------------------------------
+step "Arena presets"
+KIT="${ARENA_PRESETS_KIT:-$HOME/Projects/infrastructure/stoatworks-backend/resolume-presets/arena_presets.py}"
+if [[ ! -f "$KIT" ]]; then
+	printf '   skipped: no kit at %s -- presets/arena/**.xml is UNCHECKED\n' "$KIT"
+elif python3 "$KIT" build . --check >/dev/null 2>&1; then
+	printf '   ok   presets/arena/**.xml agrees with presets/arena.json\n'
+else
+	fail "presets/arena/**.xml is stale: run $KIT build ."
+fi
 
 #---------------------------------------------------------------------------
 step "Cost"

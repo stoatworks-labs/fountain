@@ -8,10 +8,19 @@ namespace fountain::audio
 namespace
 {
 /// A one-pole coefficient for a time constant, given the frame length. Returns
-/// 1 -- snap straight to the target -- for a time constant of zero.
-float coefficient( float dt, float tau )
+/// 1 -- snap straight to the target -- for a time constant of zero, and for
+/// a frame with no time in it only when `snap` (the very first frame, which
+/// has nothing to filter from). Any other frame with no time in it -- a host
+/// drawing the same moment again, which Resolume does for its preview, output
+/// and thumbnails -- returns 0: no time passed, so nothing attacks, releases
+/// or decays. Snapping there (`dt > 0 ? 1 - exp : 1`, as this was) applied a
+/// whole release on every repeat draw, so under Resolume the followers never
+/// released and every band's normalising peak collapsed to its level.
+float coefficient( float dt, float tau, bool snap )
 {
-	if( tau <= 1e-4f || dt <= 0.0f )
+	if( dt <= 0.0f )
+		return snap ? 1.0f : 0.0f;
+	if( tau <= 1e-4f )
 		return 1.0f;
 
 	return 1.0f - std::exp( -dt / tau );
@@ -57,11 +66,12 @@ void Analyser::Update( const float* bins, int count, float dt, const Settings& s
 {
 	const int n = std::clamp( count, 0, kBins );
 
-	const float attack   = coefficient( dt, std::max( 0.0f, settings.attackSeconds ) );
-	const float release  = coefficient( dt, std::max( 0.0f, settings.releaseSeconds ) );
-	const float peakFall = coefficient( dt, kPeakTau );
-	const float fluxFall = coefficient( dt, 1.0f );
-	const float holdFall = coefficient( dt, std::max( 0.0f, settings.holdSeconds ) );
+	const bool snap      = !primed;
+	const float attack   = coefficient( dt, std::max( 0.0f, settings.attackSeconds ), snap );
+	const float release  = coefficient( dt, std::max( 0.0f, settings.releaseSeconds ), snap );
+	const float peakFall = coefficient( dt, kPeakTau, snap );
+	const float fluxFall = coefficient( dt, 1.0f, snap );
+	const float holdFall = coefficient( dt, std::max( 0.0f, settings.holdSeconds ), snap );
 
 	float sum      = 0.0f;
 	float riseSum  = 0.0f;

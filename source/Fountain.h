@@ -121,6 +121,17 @@ public:
 	{
 		return accum.TextureID();
 	}
+	/// The --mist reference: the spray drawn at this factor (1: the output's
+	/// raster) instead of the one chosen. 0 restores the choice.
+	void SetMistFactorForTest( int factor )
+	{
+		forcedMistFactor = factor;
+	}
+	/// Output pixels to a texel of the spray's buffer, each way, last frame.
+	int MistFactor() const
+	{
+		return mistFactor;
+	}
 	double HostNow() const
 	{
 		return now;
@@ -130,9 +141,15 @@ public:
 	{
 		return clockScale;
 	}
+	/// Draws taken as a repeat of the moment already drawn, since loading.
+	unsigned long long RepeatDraws() const
+	{
+		return repeatDraws;
+	}
 
 private:
 	void UpdateClock();
+	bool IsRepeat();
 	void UpdateAudio( double dt );
 	SimInputs Inputs() const;
 	void render( const FFGLTextureStruct* input, const GLint* hostViewport, GLuint hostFBO, int width, int height );
@@ -154,6 +171,9 @@ private:
 	GLuint vaos[ 4 ] = {};///< segments, beads, spray, the composite's (empty)
 	GLuint vbos[ 3 ] = {};
 	PassBuffer accum;
+	PassBuffer mist;///< the spray, at 1 / mistFactor of the output's raster each way
+	int mistFactor = 1;
+	int forcedMistFactor = 0;
 	std::vector< std::pair< std::pair< GLuint, const char* >, GLint > > uniformCache;
 
 	double scale = 1.0, originX = 0.0, originY = 0.0;
@@ -171,6 +191,12 @@ private:
 	bool settledJump    = false;
 	double now          = 0.0;
 	double lastNow      = -1.0;
+	/// The repeat guard (the fleet's): the host time the last frame that
+	/// advanced was drawn at, raw, and how many draws in a row since have
+	/// repeated it.
+	double lastAdvancedRaw = -1.0;
+	int repeatRun          = 0;
+	unsigned long long repeatDraws = 0;
 
 	float bpm          = 120.0f;
 	float barPhase     = 0.0f;

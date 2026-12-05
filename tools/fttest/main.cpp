@@ -31,6 +31,7 @@
 */
 
 #include "Controls.h"
+#include "Diag.h"
 #include "Fountain.h"
 #include "Layout.h"
 #include "Shaders.h"
@@ -56,6 +57,7 @@
 #include <map>
 #include <sstream>
 #include <string>
+#include <sys/stat.h>
 #include <unistd.h>
 #include <vector>
 
@@ -63,6 +65,10 @@ using namespace fountain;
 
 namespace
 {
+/// --repeat N: every frame drawn N times at the same host time, as Resolume
+/// draws each instant for its preview, output and thumbnails.
+int g_repeat = 1;
+
 using Floats = std::vector< float >;
 using Bytes  = std::vector< unsigned char >;
 constexpr double kPi = 3.14159265358979323846;
@@ -399,6 +405,8 @@ struct Rig
 	double bpm = 0.0;///< 0: no beat sent
 	/// What SetTime is told for frame f: timeOffset + timeScale x f / fps.
 	double timeOffset = 0.0, timeScale = 1.0;
+	/// Draws a frame: the first and then repeats at the same host time.
+	int repeats = g_repeat;
 	std::function< void( int ) > beforeFrame;
 
 	ProcessOpenGLStruct process    = {};
@@ -509,14 +517,24 @@ struct Rig
 			if( bpm > 0.0 )
 				plugin.SetBeatInfo( static_cast< float >( bpm ), static_cast< float >( std::fmod( Seconds( frame ) * bpm / 240.0, 1.0 ) ) );
 			++frame;
-			glBindFramebuffer( GL_FRAMEBUFFER, outputFBO );
-			glViewport( 0, 0, width, height );
-			glClearColor( 0.0f, 0.0f, 0.0f, 0.0f );
-			glClear( GL_COLOR_BUFFER_BIT );
-			if( plugin.ProcessOpenGL( &process ) != FF_SUCCESS )
+			for( int r = 0; r < std::max( 1, repeats ); ++r )
 			{
-				std::fprintf( stderr, "ProcessOpenGL failed\n" );
-				return false;
+				if( r > 0 )
+				{
+					//A host restates the time and the beat for every draw.
+					plugin.SetTime( timeOffset + timeScale * Seconds( frame - 1 ) );
+					if( bpm > 0.0 )
+						plugin.SetBeatInfo( static_cast< float >( bpm ), static_cast< float >( std::fmod( Seconds( frame - 1 ) * bpm / 240.0, 1.0 ) ) );
+				}
+				glBindFramebuffer( GL_FRAMEBUFFER, outputFBO );
+				glViewport( 0, 0, width, height );
+				glClearColor( 0.0f, 0.0f, 0.0f, 0.0f );
+				glClear( GL_COLOR_BUFFER_BIT );
+				if( plugin.ProcessOpenGL( &process ) != FF_SUCCESS )
+				{
+					std::fprintf( stderr, "ProcessOpenGL failed\n" );
+					return false;
+				}
 			}
 		}
 		return true;
@@ -983,10 +1001,11 @@ int main( int argc, char** argv )
 			             "  --list            every parameter and its default\n"
 			             "  --pipe            raw RGBA frames in on stdin, out on stdout\n"
 			             "  --film N          N frames, raw RGBA on stdout\n"
-			             "  --script PATH     cues for --pipe/--film: 'frame Name value'\n\n"
+			             "  --script PATH     cues for --pipe/--film: 'frame Name value'\n"
+			             "  --repeat N        draw every frame N times at the same host time, as Resolume does (default 1)\n\n"
 			             "  --all             every check below, at 1280x720 and 320x180 (--size: that raster alone)\n"
 			             "  --negative        each check against the wrong models it must catch\n"
-			             "  --bench           ms a frame at 720p, 1080p and 4K\n"
+			             "  --bench           ms a frame at 720p, 1080p and 4K (--size: every case at that raster alone)\n"
 			             "  --offline         the checks and negative controls that need no GL context (CI)\n\n"
 			             "  checks, one flag each:" );
 			for( const CheckEntry& check : checks() )
@@ -1012,6 +1031,8 @@ int main( int argc, char** argv )
 			drawMask = std::atoi( argv[ ++i ] );
 		else if( argument == "--kicks" )
 			kicks = true;
+		else if( argument == "--repeat" && hasNext )
+			g_repeat = std::max( 1, std::atoi( argv[ ++i ] ) );
 		else if( argument == "--at" && i + 2 < argc )
 		{
 			const int at = std::atoi( argv[ ++i ] );

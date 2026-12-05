@@ -68,13 +68,14 @@ layout( location = 1 ) in vec4 Extra; // lamp
 uniform vec2 Origin;
 uniform float Scale;
 uniform vec2 Size;
+uniform float Footprint;               // an output pixel's variance, in this buffer's pixels squared
 flat out vec4 vParcel;
 flat out float vLamp;
 const int kCorner[ 6 ] = int[ 6 ]( 0, 1, 2, 2, 1, 3 );
 void main()
 {
 	vec2 c      = Origin + Parcel.xy * Scale;
-	float sigma = sqrt( Parcel.z * Parcel.z * Scale * Scale + 0.25 );
+	float sigma = sqrt( Parcel.z * Parcel.z * Scale * Scale + Footprint );
 	float reach = 3.5 * sigma;
 	int k       = kCorner[ gl_VertexID % 6 ];
 	vec2 p      = c + vec2( ( k == 1 || k == 3 ) ? reach : -reach, k >= 2 ? reach : -reach );
@@ -173,9 +174,9 @@ flat in float vLamp;
 const float kTwoPi = 6.28318530717958648;
 void main()
 {
-	vec2 p = gl_FragCoord.xy;
-	if( underwater( p ) )
-		discard;
+	// Drawn into the mist buffer, at a fraction of the output's raster; the
+	// composite leaves out what is under the waterline, at the output's.
+	vec2 p      = gl_FragCoord.xy;
 	float sigma = vParcel.z;
 	vec2 d      = p - vParcel.xy;
 	float r2    = dot( d, d ) / ( sigma * sigma );
@@ -189,6 +190,8 @@ void main()
 // kCompositeFragment, source/Shaders.cpp
 export const COMPOSITE_FRAGMENT = `
 uniform sampler2D Accum;
+uniform sampler2D Mist;       // the spray, MistFactor output pixels to its texel each way, a texel of margin all round
+uniform int MistFactor;
 uniform sampler2D InputTexture;
 uniform ivec2 ViewOrigin;     // the host viewport's corner
 uniform ivec2 Size;           // the output, pixels
@@ -205,10 +208,28 @@ vec3 lit( vec4 water )
 	vec3 tint = water.a > 0.0 ? water.rgb / water.a : vec3( 0.0 );
 	return tint * ( 1.0 - exp( -water.a ) );
 }
+// The water at an output pixel: the jets and beads, plus the spray read back
+// from its coarser buffer by hand-made bilinear interpolation (a float
+// texture need not filter), none of it under the waterline. At a factor of 1
+// every weight but one is 0: the texel itself.
+vec4 waterAt( ivec2 px )
+{
+	if( float( px.y ) + 0.5 < Waterline )
+		return vec4( 0.0 );
+	vec4 water = texelFetch( Accum, px, 0 );
+	vec2 q     = ( vec2( px ) + 0.5 ) / float( MistFactor ) + 0.5;// - 0.5, + 1 for the margin
+	ivec2 last = textureSize( Mist, 0 ) - 1;
+	ivec2 i0   = clamp( ivec2( floor( q ) ), ivec2( 0 ), last );
+	ivec2 i1   = min( i0 + 1, last );
+	vec2 f     = clamp( q - vec2( i0 ), 0.0, 1.0 );
+	vec4 a     = mix( texelFetch( Mist, i0, 0 ), texelFetch( Mist, ivec2( i1.x, i0.y ), 0 ), f.x );
+	vec4 b     = mix( texelFetch( Mist, ivec2( i0.x, i1.y ), 0 ), texelFetch( Mist, i1, 0 ), f.x );
+	return water + mix( a, b, f.y );
+}
 void main()
 {
 	ivec2 at   = ivec2( gl_FragCoord.xy ) - ViewOrigin;
-	vec4 water = texelFetch( Accum, at, 0 );
+	vec4 water = waterAt( at );
 	if( IsOver == 1 )
 	{
 		vec4 src = texelFetch( InputTexture, at, 0 );
@@ -218,8 +239,10 @@ void main()
 			return;
 		}
 		// The projector is at the camera: the clip pixel under this one is the
-		// light that lands here, and only water sends it back.
-		vec3 light  = toLinear( src.rgb ) * src.a;
+		// light that lands here, and only water sends it back. An effect's
+		// input is PREMULTIPLIED in Resolume, so its rgb already is the clip
+		// over black -- the light -- and is not multiplied by alpha again.
+		vec3 light  = toLinear( src.rgb );
 		float wet   = 1.0 - exp( -water.a );
 		vec3 shown  = toCode( Additive == 1 ? light + vec3( wet ) : light * wet );
 		FragColor   = vec4( mix( src.rgb, shown, MixAmount ), mix( src.a, 1.0, MixAmount ) );
@@ -232,7 +255,7 @@ void main()
 		int mirrored = int( floor( 2.0 * Waterline - y ) );
 		vec3 seen    = vec3( 0.0 );
 		if( mirrored >= 0 && mirrored < Size.y )
-			seen = lit( texelFetch( Accum, ivec2( at.x, mirrored ), 0 ) ) * Exposure * kMirror;
+			seen = lit( waterAt( ivec2( at.x, mirrored ) ) ) * Exposure * kMirror;
 		colour = kBasin + seen;
 	}
 	FragColor = vec4( toCode( colour ), 1.0 );
