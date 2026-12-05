@@ -37,15 +37,15 @@ at 120 BPM with the harness's kicks in the Audio buffer, 5.5 s in (`--kicks --fr
 
 ## Download
 
-**[v0.1.0](https://github.com/stoatworks-labs/fountain/releases/tag/v0.1.0)** — prebuilt for macOS and Windows. Pick your platform:
+**[v0.1.1](https://github.com/stoatworks-labs/fountain/releases/tag/v0.1.1)** — prebuilt for macOS and Windows. Pick your platform:
 
 <details>
 <summary><b>macOS</b> — Universal (Apple Silicon + Intel)</summary>
 
 | Build | Download | Size |
 | --- | --- | --- |
-| Universal (Apple Silicon + Intel) · .dmg disk image | [`fountain-0.1.0-macos-universal.dmg`](https://github.com/stoatworks-labs/fountain/releases/download/v0.1.0/fountain-0.1.0-macos-universal.dmg) | 547 KB |
-| Universal (Apple Silicon + Intel) · .zip archive | [`fountain-macos-universal.zip`](https://github.com/stoatworks-labs/fountain/releases/latest/download/fountain-macos-universal.zip) | 486 KB |
+| Universal (Apple Silicon + Intel) · .dmg disk image | [`fountain-0.1.1-macos-universal.dmg`](https://github.com/stoatworks-labs/fountain/releases/download/v0.1.1/fountain-0.1.1-macos-universal.dmg) | 644 KB |
+| Universal (Apple Silicon + Intel) · .zip archive | [`fountain-macos-universal.zip`](https://github.com/stoatworks-labs/fountain/releases/latest/download/fountain-macos-universal.zip) | 570 KB |
 
 </details>
 
@@ -54,8 +54,8 @@ at 120 BPM with the harness's kicks in the Audio buffer, 5.5 s in (`--kicks --fr
 
 | Build | Download | Size |
 | --- | --- | --- |
-| x64 · .exe installer | [`fountain-0.1.0-windows-x86_64-setup.exe`](https://github.com/stoatworks-labs/fountain/releases/download/v0.1.0/fountain-0.1.0-windows-x86_64-setup.exe) | 270 KB |
-| x64 · .zip archive | [`fountain-windows-x86_64.zip`](https://github.com/stoatworks-labs/fountain/releases/latest/download/fountain-windows-x86_64.zip) | 271 KB |
+| x64 · .exe installer | [`fountain-0.1.1-windows-x86_64-setup.exe`](https://github.com/stoatworks-labs/fountain/releases/download/v0.1.1/fountain-0.1.1-windows-x86_64-setup.exe) | 297 KB |
+| x64 · .zip archive | [`fountain-windows-x86_64.zip`](https://github.com/stoatworks-labs/fountain/releases/latest/download/fountain-windows-x86_64.zip) | 327 KB |
 
 </details>
 
